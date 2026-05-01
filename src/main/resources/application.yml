@@ -1,0 +1,26 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: developer-cockpit
+
+cockpit:
+  state-dir: "${user.home}/.developer-cockpit"
+  claude:
+    command: claude
+    work-dir: "${user.home}/.developer-cockpit/workspace"
+  github:
+    repositories: ${COCKPIT_GITHUB_REPOSITORIES:}
+    team-members: ${COCKPIT_GITHUB_TEAM_MEMBERS:}
+    ai-bot-authors:
+      - "devin[bot]"
+      - "app/devin-ai"
+      - copilot
+      - "github-actions[bot]"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

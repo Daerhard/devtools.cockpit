@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Developer Cockpit</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.min.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header id="header">
+            <div class="header-left">
+                <span class="logo">⌨ Developer Cockpit</span>
+            </div>
+            <div class="header-center">
+                <span id="session-status" class="status-badge status-disconnected">No Session</span>
+            </div>
+            <div class="header-right">
+                <button id="btn-new-session" class="btn btn-primary" onclick="createSession()">New Chat Session</button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div id="main">
+            <!-- Left Sidebar: Repositories -->
+            <aside id="sidebar">
+                <div class="sidebar-section">
+                    <h3>
+                        Repositories
+                        <button class="btn-icon" onclick="loadRepositories()" title="Refresh repositories">↻</button>
+                    </h3>
+                    <div class="repo-filter-row">
+                        <button id="repo-filter-clear" class="repo-filter-clear" onclick="clearRepoFilter()" style="display:none">Clear filter</button>
+                    </div>
+                    <div id="repo-list" class="repo-list">
+                        <p class="muted">Loading...</p>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Terminal / Chat Area -->
+            <div id="terminal-area">
+                <!-- Welcome screen (shown when no session) -->
+                <div id="welcome-screen">
+                    <div class="welcome-content">
+                        <h1>Developer Cockpit</h1>
+                        <p>Your daily engineering control panel: a Claude Code chat session, a live PR overview across your repositories, and quick repo navigation.</p>
+                        <div class="welcome-steps">
+                            <div class="step">
+                                <span class="step-num">1</span>
+                                <div>
+                                    <strong>Configure repositories</strong>
+                                    <p>Set <code>COCKPIT_GITHUB_REPOSITORIES</code> in your <code>.env</code> file</p>
+                                </div>
+                            </div>
+                            <div class="step">
+                                <span class="step-num">2</span>
+                                <div>
+                                    <strong>Start a chat session</strong>
+                                    <p>Click "New Chat Session" to spawn Claude Code in a fresh workspace</p>
+                                </div>
+                            </div>
+                            <div class="step">
+                                <span class="step-num">3</span>
+                                <div>
+                                    <strong>Browse PRs &amp; repositories</strong>
+                                    <p>Use the left sidebar to filter PRs by repo, the right sidebar to track open PRs</p>
+                                </div>
+                            </div>
+                            <div class="step">
+                                <span class="step-num">4</span>
+                                <div>
+                                    <strong>Ask Claude</strong>
+                                    <p>Review PRs, read code, and explore commits — Claude works on your repos for you</p>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary btn-lg" onclick="createSession()">Start Chat Session</button>
+                    </div>
+                </div>
+
+                <!-- Tab bar + terminals (shown during session) -->
+                <div id="session-view" style="display: none;">
+                    <div id="tab-bar"></div>
+                    <div id="terminals-container"></div>
+                </div>
+            </div>
+
+            <!-- Right Sidebar: Pull Requests -->
+            <aside id="sidebar-right">
+                <div class="sidebar-section">
+                    <h3>
+                        <span id="pr-list-title">Open Pull Requests</span>
+                        <span id="pr-count" class="pr-count-badge" style="display:none">0</span>
+                        <button class="btn-icon" onclick="loadPullRequests()" title="Refresh PRs">↻</button>
+                    </h3>
+                    <div id="pr-list" class="pr-list">
+                        <p class="muted">Loading...</p>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xterm-addon-web-links@0.9.0/lib/xterm-addon-web-links.min.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>

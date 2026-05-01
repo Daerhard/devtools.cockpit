@@ -1,0 +1,64 @@
+[versions]
+kotlin = "2.3.10"
+spring-boot = "4.0.0"
+spring-dependency = "1.1.7"
+kover = "0.9.7"
+
+aws-sdk = "2.42.8"
+kotlinx-coroutines = "1.10.2"
+kotlinx-serialization = "1.10.0"
+oshai-logging = "8.0.01"
+logstash = "9.0"
+gradle-versions-plugin = "0.53.0"
+pty4j = "0.13.12"
+
+# Test
+spring-mockk = "5.0.1"
+junit-jupiter = "6.0.3"
+
+[libraries]
+# Spring Boot
+spring-boot-starter-web = { group = "org.springframework.boot", name = "spring-boot-starter-web" }
+spring-boot-starter-webmvc = { group = "org.springframework.boot", name = "spring-boot-starter-webmvc" }
+spring-boot-starter-websocket = { group = "org.springframework.boot", name = "spring-boot-starter-websocket" }
+spring-boot-starter-validation = { group = "org.springframework.boot", name = "spring-boot-starter-validation" }
+spring-boot-starter-actuator = { group = "org.springframework.boot", name = "spring-boot-starter-actuator" }
+spring-boot-starter-test = { group = "org.springframework.boot", name = "spring-boot-starter-test" }
+spring-boot-starter-jackson = { group = "org.springframework.boot", name = "spring-boot-starter-jackson" }
+spring-boot-devtools = { group = "org.springframework.boot", name = "spring-boot-devtools" }
+spring-boot-configuration-processor = { group = "org.springframework.boot", name = "spring-boot-configuration-processor" }
+
+# AWS
+aws-bom = { group = "software.amazon.awssdk", name = "bom", version.ref = "aws-sdk" }
+aws-s3 = { group = "software.amazon.awssdk", name = "s3" }
+aws-sso = { group = "software.amazon.awssdk", name = "sso" }
+aws-cloudwatchlogs = { group = "software.amazon.awssdk", name = "cloudwatchlogs" }
+aws-sts = { group = "software.amazon.awssdk", name = "sts" }
+
+# Kotlin
+jackson-module-kotlin = { group = "tools.jackson.module", name = "jackson-module-kotlin" }
+kotlinx-serialization = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
+kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test" }
+kotlin-test = { group = "org.jetbrains.kotlin", name = "kotlin-test" }
+
+# PTY
+pty4j = { group = "org.jetbrains.pty4j", name = "pty4j", version.ref = "pty4j" }
+
+# Utils
+oshai-logging = { group = "io.github.oshai", name = "kotlin-logging-jvm", version.ref = "oshai-logging" }
+logstash = { group = "net.logstash.logback", name = "logstash-logback-encoder", version.ref = "logstash" }
+
+# Test
+spring-mockk = { group = "com.ninja-squad", name = "springmockk", version.ref = "spring-mockk" }
+junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.ref = "junit-jupiter" }
+junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher" }
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-spring = { id = "org.jetbrains.kotlin.plugin.spring", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+spring-dependency-management = { id = "io.spring.dependency-management", version.ref = "spring-dependency" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
+gradle-versions-plugin = { id = "com.github.ben-manes.versions", version.ref = "gradle-versions-plugin" }
