@@ -1,3 +1,4 @@
+
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
@@ -50,6 +51,23 @@ dependencies {
     testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlinx.coroutines.test)
     testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
+    val envFile = rootProject.file(".env")
+    if (envFile.exists()) {
+        envFile.readLines()
+            .filter { it.isNotBlank() && !it.trimStart().startsWith("#") }
+            .forEach { line ->
+                val cleaned = line.removePrefix("export ").trim()
+                val eqIndex = cleaned.indexOf('=')
+                if (eqIndex > 0) {
+                    val key = cleaned.substring(0, eqIndex).trim()
+                    val value = cleaned.substring(eqIndex + 1).trim()
+                    environment(key, value)
+                }
+            }
+    }
 }
 
 tasks.getByName<Jar>("jar") {

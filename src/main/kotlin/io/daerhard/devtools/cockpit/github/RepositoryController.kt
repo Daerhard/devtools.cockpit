@@ -15,7 +15,7 @@ class RepositoryController(
     @GetMapping
     fun listRepositories(): ResponseEntity<Map<String, Any>> {
         val repos = repositoryAccessService.listRepositories()
-        val ghAvailable = gitHubPullRequestService.isGhCliAvailable()
+        val ghAvailable = gitHubPullRequestService.isAvailable()
 
         // Pull-request count per repo, derived from the same data the PR list uses.
         // Falls back to 0 when gh is unavailable so the UI still renders the list.

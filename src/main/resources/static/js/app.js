@@ -328,7 +328,7 @@ async function loadPullRequests() {
         const data = await res.json();
 
         if (!data.ghCliAvailable) {
-            container.innerHTML = '<p class="muted">GitHub CLI not available.<br>Install: <code>brew install gh && gh auth login</code></p>';
+            container.innerHTML = '<p class="muted">GitHub App not configured.<br>Set <code>COCKPIT_GITHUB_APP_ID</code>, <code>COCKPIT_GITHUB_APP_PRIVATE_KEY_PATH</code>, and <code>COCKPIT_GITHUB_APP_INSTALLATION_ID</code>.</p>';
             countBadge.style.display = 'none';
             return;
         }

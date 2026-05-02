@@ -16,7 +16,7 @@ class PullRequestController(
 
     @GetMapping
     fun listOpenPullRequests(): ResponseEntity<Map<String, Any>> {
-        val ghAvailable = gitHubPullRequestService.isGhCliAvailable()
+        val ghAvailable = gitHubPullRequestService.isAvailable()
         val pullRequests = if (ghAvailable) {
             gitHubPullRequestService.fetchOpenPullRequests()
         } else {

@@ -7,12 +7,18 @@ spring:
 
 cockpit:
   state-dir: "${user.home}/.developer-cockpit"
+  local-repositories: ${COCKPIT_LOCAL_REPOSITORIES:}
   claude:
     command: claude
     work-dir: "${user.home}/.developer-cockpit/workspace"
   github:
     repositories: ${COCKPIT_GITHUB_REPOSITORIES:}
     team-members: ${COCKPIT_GITHUB_TEAM_MEMBERS:}
+    app:
+
+      id: ${COCKPIT_GITHUB_APP_ID:}
+      private-key-path: ${COCKPIT_GITHUB_APP_PRIVATE_KEY_PATH:}
+      installation-id: ${COCKPIT_GITHUB_APP_INSTALLATION_ID:}
     ai-bot-authors:
       - "devin[bot]"
       - "app/devin-ai"

@@ -13,15 +13,15 @@ class HealthController(
 
     @GetMapping
     fun health(): Map<String, Any> {
-        val ghAvailable = gitHubPullRequestService.isGhCliAvailable()
+        val ghAvailable = gitHubPullRequestService.isAvailable()
         val claudeAvailable = isClaudeCliAvailable()
 
         return mapOf(
             "status" to if (ghAvailable && claudeAvailable) "healthy" else "degraded",
             "github" to mapOf(
                 "ghCliAvailable" to ghAvailable,
-                "message" to if (ghAvailable) "gh authenticated"
-                            else "Install: brew install gh && gh auth login"
+                "message" to if (ghAvailable) "GitHub App authenticated"
+                            else "GitHub App not configured (set COCKPIT_GITHUB_APP_* env vars)"
             ),
             "claude" to mapOf(
                 "available" to claudeAvailable,

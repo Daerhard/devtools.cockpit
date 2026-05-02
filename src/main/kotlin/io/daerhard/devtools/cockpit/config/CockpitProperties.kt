@@ -6,6 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 data class CockpitProperties(
     val claude: ClaudeProperties = ClaudeProperties(),
     val github: GitHubProperties = GitHubProperties(),
+    val localRepositories: List<String> = emptyList(),
     val stateDir: String = "\${user.home}/.developer-cockpit"
 ) {
     data class ClaudeProperties(
@@ -16,6 +17,13 @@ data class CockpitProperties(
     data class GitHubProperties(
         val repositories: List<String> = emptyList(),
         val teamMembers: List<String> = emptyList(),
-        val aiBotAuthors: List<String> = listOf("devin[bot]", "app/devin-ai", "copilot", "github-actions[bot]")
+        val aiBotAuthors: List<String> = listOf("devin[bot]", "app/devin-ai", "copilot", "github-actions[bot]"),
+        val app: GitHubAppProperties = GitHubAppProperties()
+    )
+
+    data class GitHubAppProperties(
+        val id: String = "",
+        val privateKeyPath: String = "",
+        val installationId: String = ""
     )
 }
