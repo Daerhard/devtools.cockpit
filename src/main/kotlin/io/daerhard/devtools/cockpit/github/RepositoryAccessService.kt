@@ -14,7 +14,8 @@ data class RepositoryInfo(
     val owner: String,
     val htmlUrl: String,
     val localPath: String?,
-    val cloned: Boolean
+    val cloned: Boolean,
+    val local: Boolean = false
 )
 
 @Service
@@ -25,7 +26,7 @@ class RepositoryAccessService(
     private val reposDir: Path = Path.of(System.getProperty("user.home"), "repos")
 
     fun listRepositories(): List<RepositoryInfo> {
-        val githubRepos = properties.github.repositories.map { repoFullName ->
+        return properties.github.repositories.map { repoFullName ->
             val (owner, repoName) = splitRepo(repoFullName)
             val localPath = reposDir.resolve(repoName)
             val cloned = Files.isDirectory(localPath.resolve(".git"))
@@ -38,43 +39,6 @@ class RepositoryAccessService(
                 localPath = if (cloned) localPath.toString() else null,
                 cloned = cloned
             )
-        }
-
-        val localRepos = properties.localRepositories.map { path ->
-            buildLocalRepositoryInfo(Path.of(path))
-        }
-
-        return githubRepos + localRepos
-    }
-
-    private fun buildLocalRepositoryInfo(path: Path): RepositoryInfo {
-        val folderName = path.fileName.toString()
-        val remoteUrl = runCatching {
-            ProcessBuilder("git", "-C", path.toString(), "remote", "get-url", "origin")
-                .redirectErrorStream(true)
-                .start()
-                .inputStream.bufferedReader().readText().trim()
-        }.getOrNull()
-
-        val githubFullName = remoteUrl?.let { parseGitHubFullName(it) }
-
-        return RepositoryInfo(
-            fullName = githubFullName ?: folderName,
-            shortName = folderName,
-            owner = githubFullName?.substringBefore("/") ?: "",
-            htmlUrl = if (githubFullName != null) "https://github.com/$githubFullName" else remoteUrl ?: "",
-            localPath = path.toString(),
-            cloned = true
-        )
-    }
-
-    private fun parseGitHubFullName(remoteUrl: String): String? {
-        if (!remoteUrl.contains("github.com")) return null
-        val cleaned = remoteUrl.removeSuffix(".git")
-        return if (remoteUrl.startsWith("http")) {
-            cleaned.substringAfter("github.com/").takeIf { it.contains("/") }
-        } else {
-            cleaned.substringAfter("github.com:").takeIf { it.contains("/") }
         }
     }
 

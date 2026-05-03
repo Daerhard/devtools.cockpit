@@ -9,24 +9,63 @@ let tabCounter = 0;
 let allPullRequests = [];          // last fetched PRs (used to compute filtered view + counts)
 let repositories = [];             // last fetched repos
 let activeRepoFilter = null;       // owner/repo or null = show all
+let githubExpanded = false;        // GitHub section collapsed by default
+let localFolders = [];             // persisted local folder paths
 
 // ── Initialization ──────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
     loadRepositories();
     loadPullRequests();
+    loadSessionHistory();
+    loadLocalFolders();
     setInterval(loadPullRequests, 60000);
     setInterval(loadRepositories, 120000);
+
+    document.getElementById('session-name-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') confirmSessionModal();
+        if (e.key === 'Escape') cancelSessionModal();
+    });
+
+    document.getElementById('folder-path-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') confirmAddFolderModal();
+        if (e.key === 'Escape') cancelAddFolderModal();
+    });
 });
 
 // ── Session / Tab Management ────────────────────────────────────
 
-async function createSession() {
+function showSessionNameModal() {
+    const input = document.getElementById('session-name-input');
+    input.value = '';
+    document.getElementById('session-name-modal').style.display = 'flex';
+    requestAnimationFrame(() => input.focus());
+}
+
+function cancelSessionModal() {
+    document.getElementById('session-name-modal').style.display = 'none';
+}
+
+function confirmSessionModal() {
+    const name = document.getElementById('session-name-input').value.trim() || null;
+    document.getElementById('session-name-modal').style.display = 'none';
+    createSession(name);
+}
+
+function onModalOverlayClick(event) {
+    if (event.target === event.currentTarget) cancelSessionModal();
+}
+
+async function createSession(name) {
     setSessionStatus('Initializing...', 'initializing');
     disableButton('btn-new-session', true);
 
     try {
-        const res = await fetch(`${API_BASE}/api/sessions`, { method: 'POST' });
+        const res = await fetch(`${API_BASE}/api/sessions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: name || null }),
+        });
 
         if (!res.ok) {
             const errorText = await res.text();
@@ -40,7 +79,7 @@ async function createSession() {
         document.getElementById('session-view').style.display = 'flex';
 
         tabCounter++;
-        const tab = createTab(sessionId, tabCounter);
+        const tab = createTab(sessionId, tabCounter, data.name);
         tabs.set(sessionId, tab);
         switchTab(sessionId);
 
@@ -64,12 +103,13 @@ async function createSession() {
     }
 }
 
-function createTab(sessionId, index) {
+function createTab(sessionId, index, name) {
     const tabBar = document.getElementById('tab-bar');
     const tabEl = document.createElement('div');
     tabEl.className = 'tab';
     tabEl.dataset.sessionId = sessionId;
-    tabEl.innerHTML = `<span class="tab-label">Session ${index}</span><button class="tab-close" title="Close session">&times;</button>`;
+    const label = name || `Session ${index}`;
+    tabEl.innerHTML = `<span class="tab-label">${escapeHtml(label)}</span><button class="tab-close" title="Close session">&times;</button>`;
     tabEl.querySelector('.tab-label').addEventListener('click', () => switchTab(sessionId));
     tabEl.querySelector('.tab-close').addEventListener('click', (e) => {
         e.stopPropagation();
@@ -251,31 +291,121 @@ window.addEventListener('resize', () => {
     }
 });
 
+// ── Session History ─────────────────────────────────────────────
+
+async function loadSessionHistory() {
+    const container = document.getElementById('session-history-list');
+    try {
+        const res = await fetch(`${API_BASE}/api/sessions/history`);
+        const history = await res.json();
+        if (!history.length) {
+            container.innerHTML = '<p class="muted">No previous sessions.</p>';
+            return;
+        }
+        container.innerHTML = history.slice(0, 15).map(entry => {
+            const name = entry.name || 'Unnamed session';
+            const statusClass = entry.status.toLowerCase();
+            const date = entry.terminatedAt || entry.createdAt;
+            return `
+                <div class="history-entry">
+                    <span class="history-name">${escapeHtml(name)}</span>
+                    <span class="history-meta">
+                        <span class="history-status history-status-${statusClass}">${entry.status}</span>
+                        <span class="history-date">${formatTimeAgo(date)}</span>
+                        <button class="btn-reopen" data-session-id="${escapeHtml(entry.id)}">Reopen</button>
+                    </span>
+                </div>`;
+        }).join('');
+
+        container.querySelectorAll('.btn-reopen').forEach(btn => {
+            btn.addEventListener('click', () => reopenSession(btn.dataset.sessionId));
+        });
+    } catch (err) {
+        container.innerHTML = '<p class="muted">Could not load history.</p>';
+    }
+}
+
+async function reopenSession(sessionId) {
+    if (tabs.has(sessionId)) {
+        document.getElementById('welcome-screen').style.display = 'none';
+        document.getElementById('session-view').style.display = 'flex';
+        switchTab(sessionId);
+        showToast('Session already open', 'info');
+        return;
+    }
+
+    try {
+        const res = await fetch(`${API_BASE}/api/sessions/${sessionId}/resume`, { method: 'POST' });
+        if (!res.ok) {
+            const errorText = await res.text();
+            throw new Error(`Server error (${res.status}): ${errorText}`);
+        }
+        const data = await res.json();
+
+        document.getElementById('welcome-screen').style.display = 'none';
+        document.getElementById('session-view').style.display = 'flex';
+
+        tabCounter++;
+        const tab = createTab(sessionId, tabCounter, data.name);
+        tabs.set(sessionId, tab);
+        switchTab(sessionId);
+        setSessionStatus(data.status, statusClass(data.status));
+
+        if (data.claudeAvailable === false) {
+            tab.terminal.writeln('\x1b[31m● Claude Code CLI not found\x1b[0m');
+            showToast(data.message || 'Claude Code CLI not available', 'error');
+        } else {
+            connectWebSocket(sessionId);
+        }
+
+        showToast('Session resumed', 'success');
+        loadSessionHistory();
+    } catch (err) {
+        showToast(`Failed to resume session: ${err.message}`, 'error');
+    }
+}
+
 // ── Repositories ────────────────────────────────────────────────
 
 async function loadRepositories() {
-    const container = document.getElementById('repo-list');
-
     try {
         const res = await fetch(`${API_BASE}/api/repositories`);
         const data = await res.json();
         repositories = data.repositories || [];
 
-        if (repositories.length === 0) {
-            container.innerHTML = '<p class="muted">No repositories configured.<br>Set <code>COCKPIT_GITHUB_REPOSITORIES</code> in <code>.env</code>.</p>';
-            return;
+        const dotEl = document.getElementById('github-status-dot');
+        if (dotEl) {
+            const connected = data.ghCliAvailable;
+            dotEl.className = `status-dot ${connected ? 'status-dot-connected' : 'status-dot-disconnected'}`;
+            dotEl.title = connected ? 'Connected to GitHub' : 'GitHub App not connected';
         }
 
         renderRepositories();
     } catch (err) {
         console.error('Failed to load repositories:', err);
-        container.innerHTML = '<p class="muted">Failed to load repositories</p>';
+        const container = document.getElementById('repo-list');
+        if (container) container.innerHTML = '<p class="muted">Failed to load repositories</p>';
     }
 }
 
 function renderRepositories() {
     const container = document.getElementById('repo-list');
-    container.innerHTML = repositories.map(repo => renderRepoItem(repo)).join('');
+    if (!container) return;
+
+    if (repositories.length === 0) {
+        container.innerHTML = '<p class="muted">No repositories configured.<br>Set <code>COCKPIT_GITHUB_REPOSITORIES</code> in <code>.env</code>.</p>';
+        return;
+    }
+
+    container.innerHTML = repositories.map(renderRepoItem).join('');
+}
+
+function toggleGitHub() {
+    githubExpanded = !githubExpanded;
+    const body = document.getElementById('github-body');
+    const chevron = document.getElementById('github-chevron');
+    body.style.display = githubExpanded ? 'block' : 'none';
+    chevron.classList.toggle('expanded', githubExpanded);
 }
 
 function renderRepoItem(repo) {
@@ -292,8 +422,7 @@ function renderRepoItem(repo) {
                 <div class="repo-owner">${escapeHtml(repo.owner)}</div>
             </div>
             ${countBadge}
-            <a href="${escapeHtml(repo.htmlUrl)}" target="_blank" rel="noopener"
-               class="repo-external" title="Open on GitHub" onclick="event.stopPropagation()">↗</a>
+            ${repo.htmlUrl ? `<a href="${escapeHtml(repo.htmlUrl)}" target="_blank" rel="noopener" class="repo-external" title="Open on GitHub" onclick="event.stopPropagation()">↗</a>` : ''}
         </div>
     `;
 }
@@ -310,6 +439,91 @@ function clearRepoFilter() {
     document.getElementById('repo-filter-clear').style.display = 'none';
     renderRepositories();
     renderPullRequests();
+}
+
+// ── Local Folders ───────────────────────────────────────────────
+
+async function loadLocalFolders() {
+    try {
+        const res = await fetch(`${API_BASE}/api/local-folders`);
+        const data = await res.json();
+        localFolders = data.folders || [];
+        renderLocalFolders();
+    } catch (err) {
+        const container = document.getElementById('local-folders-list');
+        if (container) container.innerHTML = '<p class="muted">Failed to load folders</p>';
+    }
+}
+
+function renderLocalFolders() {
+    const container = document.getElementById('local-folders-list');
+    if (!container) return;
+
+    if (localFolders.length === 0) {
+        container.innerHTML = '<p class="muted">No folders added yet.</p>';
+        return;
+    }
+
+    container.innerHTML = localFolders.map((folder, index) => {
+        const name = folder.split('/').filter(Boolean).pop() || folder;
+        return `
+            <div class="local-folder-item">
+                <div class="local-folder-name-wrap">
+                    <div class="local-folder-short">${escapeHtml(name)}</div>
+                    <div class="local-folder-path">${escapeHtml(folder)}</div>
+                </div>
+                <button class="btn-remove-folder" onclick="removeLocalFolder(${index})" title="Remove folder">&times;</button>
+            </div>
+        `;
+    }).join('');
+}
+
+async function addLocalFolder(path) {
+    try {
+        const res = await fetch(`${API_BASE}/api/local-folders`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path }),
+        });
+        const data = await res.json();
+        localFolders = data.folders || [];
+        renderLocalFolders();
+    } catch (err) {
+        showToast('Failed to add folder', 'error');
+    }
+}
+
+async function removeLocalFolder(index) {
+    try {
+        const res = await fetch(`${API_BASE}/api/local-folders/${index}`, { method: 'DELETE' });
+        const data = await res.json();
+        localFolders = data.folders || [];
+        renderLocalFolders();
+    } catch (err) {
+        showToast('Failed to remove folder', 'error');
+    }
+}
+
+function showAddFolderModal() {
+    const input = document.getElementById('folder-path-input');
+    input.value = '';
+    document.getElementById('add-folder-modal').style.display = 'flex';
+    requestAnimationFrame(() => input.focus());
+}
+
+function cancelAddFolderModal() {
+    document.getElementById('add-folder-modal').style.display = 'none';
+}
+
+function confirmAddFolderModal() {
+    const path = document.getElementById('folder-path-input').value.trim();
+    if (!path) return;
+    document.getElementById('add-folder-modal').style.display = 'none';
+    addLocalFolder(path);
+}
+
+function onAddFolderOverlayClick(event) {
+    if (event.target === event.currentTarget) cancelAddFolderModal();
 }
 
 // ── Pull Requests ───────────────────────────────────────────────

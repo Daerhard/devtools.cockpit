@@ -8,7 +8,8 @@ data class ChatSession(
     val createdAt: Instant = Instant.now(),
     var status: SessionStatus = SessionStatus.INITIALIZING,
     var claudeProcessId: Long? = null,
-    var workDir: String? = null
+    var workDir: String? = null,
+    var name: String? = null
 )
 
 enum class SessionStatus {

@@ -41,7 +41,6 @@ private val PR_QUERY = """
                 }
               }
             }
-            body
           }
         }
       }
@@ -74,9 +73,6 @@ class GitHubPullRequestService(
 ) {
 
     private val restClient = RestClient.create("https://api.github.com")
-
-    private data class PrKey(val repo: String, val number: Int)
-    private val prBodyCache = mutableMapOf<PrKey, String>()
 
     fun isAvailable(): Boolean = tokenService.isConfigured() && tokenService.getInstallationToken() != null
 
@@ -145,10 +141,6 @@ class GitHubPullRequestService(
                     val reviewDecision = obj["reviewDecision"]?.jsonPrimitive?.content ?: ""
                     val authorLogin = obj["author"]?.jsonObject?.get("login")?.jsonPrimitive?.content ?: "unknown"
                     val authorAvatar = obj["author"]?.jsonObject?.get("avatarUrl")?.jsonPrimitive?.content ?: ""
-                    val body = obj["body"]?.jsonPrimitive?.content ?: ""
-
-                    prBodyCache[PrKey(repoFullName, number)] = body
-
                     PullRequestInfo(
                         number = number,
                         title = obj["title"]!!.jsonPrimitive.content,
@@ -218,16 +210,10 @@ class GitHubPullRequestService(
             val authorLower = pr.author.lowercase()
             when {
                 teamLower.contains(authorLower) -> true
-                botAuthors.any { bot -> authorLower.contains(bot) } ->
-                    prBodyReferencesTeamMember(pr, teamLower)
+                botAuthors.any { bot -> authorLower.contains(bot) } -> true
                 else -> false
             }
         }
-    }
-
-    private fun prBodyReferencesTeamMember(pr: PullRequestInfo, teamLower: List<String>): Boolean {
-        val bodyLower = prBodyCache[PrKey(pr.repository, pr.number)]?.lowercase() ?: return false
-        return teamLower.any { member -> bodyLower.contains(member) }
     }
 
     fun requestReview(repoFullName: String, prNumber: Int, reviewer: String): ReviewRequestResult {

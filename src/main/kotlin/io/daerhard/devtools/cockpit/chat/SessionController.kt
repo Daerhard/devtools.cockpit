@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
@@ -22,8 +23,9 @@ class SessionController(
 ) {
 
     @PostMapping
-    fun createSession(): ResponseEntity<Map<String, Any>> {
-        val session = sessionManager.createSession()
+    fun createSession(@RequestBody(required = false) body: Map<String, String?>?): ResponseEntity<Map<String, Any?>> {
+        val name = body?.get("name")?.takeIf { it.isNotBlank() }
+        val session = sessionManager.createSession(name)
 
         var claudeAvailable = false
         if (session.workDir != null) {
@@ -40,6 +42,7 @@ class SessionController(
 
         return ResponseEntity.ok(mapOf(
             "sessionId" to session.id,
+            "name" to session.name,
             "status" to session.status.name,
             "claudeAvailable" to claudeAvailable,
             "message" to when {
@@ -51,6 +54,9 @@ class SessionController(
         ))
     }
 
+    @GetMapping("/history")
+    fun getHistory(): ResponseEntity<Any> = ResponseEntity.ok(sessionManager.getHistory())
+
     @GetMapping("/{sessionId}")
     fun getSession(@PathVariable sessionId: String): ResponseEntity<Any> {
         val session = sessionManager.getSession(sessionId)
@@ -58,6 +64,7 @@ class SessionController(
 
         return ResponseEntity.ok(mapOf(
             "sessionId" to session.id,
+            "name" to session.name,
             "status" to session.status.name,
             "createdAt" to session.createdAt.toString()
         ))
@@ -68,11 +75,45 @@ class SessionController(
         val sessions = sessionManager.listSessions().map { session ->
             mapOf(
                 "sessionId" to session.id,
+                "name" to session.name,
                 "status" to session.status.name,
                 "createdAt" to session.createdAt.toString()
             )
         }
         return ResponseEntity.ok(sessions)
+    }
+
+    @PostMapping("/{sessionId}/resume")
+    fun resumeSession(@PathVariable sessionId: String): ResponseEntity<Any> {
+        val session = try {
+            sessionManager.reactivateSession(sessionId)
+        } catch (e: IllegalArgumentException) {
+            return ResponseEntity.notFound().build()
+        } catch (e: IllegalStateException) {
+            return ResponseEntity.badRequest().body(mapOf("error" to e.message))
+        }
+
+        var claudeAvailable = false
+        try {
+            claudeCodeProcess.spawn(session.id, session.workDir!!, resume = true)
+            claudeAvailable = true
+            session.status = SessionStatus.READY
+        } catch (e: Exception) {
+            logger.error(e) { "Failed to spawn Claude Code CLI for resumed session $sessionId" }
+            session.status = SessionStatus.ERROR
+        }
+        sessionManager.updateSession(session)
+
+        return ResponseEntity.ok(mapOf(
+            "sessionId" to session.id,
+            "name" to session.name,
+            "status" to session.status.name,
+            "claudeAvailable" to claudeAvailable,
+            "message" to when {
+                !claudeAvailable -> "Claude Code CLI not found. Install it: npm install -g @anthropic-ai/claude-code"
+                else -> "Session resumed. Connect via WebSocket at /ws/terminal?sessionId=${session.id}"
+            }
+        ))
     }
 
     @DeleteMapping("/{sessionId}")

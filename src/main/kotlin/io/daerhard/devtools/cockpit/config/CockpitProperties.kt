@@ -17,7 +17,7 @@ data class CockpitProperties(
     data class GitHubProperties(
         val repositories: List<String> = emptyList(),
         val teamMembers: List<String> = emptyList(),
-        val aiBotAuthors: List<String> = listOf("devin[bot]", "app/devin-ai", "copilot", "github-actions[bot]"),
+        val aiBotAuthors: List<String> = listOf("devin[bot]", "app/devin-ai", "copilot", "github-actions[bot]", "app/devtools-cockpit"),
         val app: GitHubAppProperties = GitHubAppProperties()
     )
 

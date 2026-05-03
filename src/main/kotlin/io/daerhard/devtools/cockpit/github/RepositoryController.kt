@@ -34,6 +34,7 @@ class RepositoryController(
                 "owner" to repo.owner,
                 "htmlUrl" to repo.htmlUrl,
                 "cloned" to repo.cloned,
+                "local" to repo.local,
                 "openPrCount" to (openPrCounts[repo.fullName] ?: 0)
             )
         }
