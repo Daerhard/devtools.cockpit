@@ -95,6 +95,7 @@ async function createSession(name) {
         }
 
         showToast('Chat session started', 'success');
+        loadSessionHistory();
     } catch (err) {
         setSessionStatus('Error', 'error');
         showToast(`Failed to create session: ${err.message}`, 'error');
