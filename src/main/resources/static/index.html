@@ -24,8 +24,19 @@
 
         <!-- Main Content -->
         <div id="main">
-            <!-- Left Sidebar: Remote Access + Local Folders -->
+            <!-- Left Sidebar: Sessions + Remote Access + Local Folders -->
             <aside id="sidebar">
+                <!-- Sessions -->
+                <div class="sidebar-section">
+                    <h3>
+                        Sessions
+                        <button class="btn-icon" onclick="loadSessionHistory()" title="Refresh sessions">↻</button>
+                    </h3>
+                    <div id="session-history-list" class="session-history-list">
+                        <p class="muted">Loading...</p>
+                    </div>
+                </div>
+
                 <!-- Remote Access -->
                 <div class="sidebar-section">
                     <h3>Remote Access</h3>
@@ -126,10 +137,7 @@
                         </div>
                         <button class="btn btn-primary btn-lg" onclick="showSessionNameModal()">Start Chat Session</button>
                     </div>
-                    <div class="welcome-history">
-                        <h3>Recent Sessions</h3>
-                        <div id="session-history-list"><p class="muted">Loading...</p></div>
-                    </div>
+
                 </div>
 
                 <!-- Tab bar + terminals (shown during session) -->
