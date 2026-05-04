@@ -833,58 +833,53 @@ body {
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
-/* Session History */
-.welcome-history {
-    width: 100%;
-    max-width: 520px;
-    margin-top: 32px;
-}
-
-.welcome-history h3 {
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-muted);
-    margin: 0 0 10px 0;
+/* Session History (sidebar) */
+.session-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 }
 
 .history-entry {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 12px;
-    border-radius: 6px;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    margin-bottom: 4px;
+    flex-direction: column;
+    gap: 4px;
+    padding: 7px 10px;
+    border-radius: var(--radius);
+    border: 1px solid transparent;
     font-size: 13px;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.history-entry:hover {
+    background: var(--bg-card);
+    border-color: var(--border);
 }
 
 .history-name {
+    font-weight: 500;
     color: var(--text-primary);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 260px;
 }
 
 .history-meta {
     display: flex;
     align-items: center;
-    gap: 10px;
-    flex-shrink: 0;
+    gap: 6px;
 }
 
 .history-date {
     color: var(--text-muted);
-    font-size: 12px;
+    font-size: 11px;
+    flex: 1;
 }
 
 .history-status {
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 500;
-    padding: 2px 6px;
+    padding: 1px 5px;
     border-radius: 4px;
 }
 
@@ -894,8 +889,8 @@ body {
 .history-status-initializing{ background: rgba(224,175,104,0.15); color: var(--accent-yellow); }
 
 .btn-reopen {
-    font-size: 11px;
-    padding: 2px 8px;
+    font-size: 10px;
+    padding: 2px 7px;
     border: 1px solid var(--border);
     border-radius: 4px;
     background: transparent;
@@ -903,6 +898,7 @@ body {
     cursor: pointer;
     transition: border-color 0.15s, color 0.15s, background 0.15s;
     white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .btn-reopen:hover {
